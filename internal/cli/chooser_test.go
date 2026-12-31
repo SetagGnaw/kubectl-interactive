@@ -17,6 +17,7 @@ func TestChooser(t *testing.T) {
 	}{
 		{"default", []tcell.Key{tcell.KeyEnter}, []string{"alpha"}},
 		{"mark two", []tcell.Key{tcell.KeyTab, tcell.KeyTab, tcell.KeyEnter}, []string{"alpha", "beta"}},
+		{"mark backward", []tcell.Key{tcell.KeyDown, tcell.KeyBacktab, tcell.KeyTab, tcell.KeyEnter}, []string{"beta", "alpha"}},
 		{"cancel", []tcell.Key{tcell.KeyEsc}, nil},
 		{"unmark", []tcell.Key{tcell.KeyTab, tcell.KeyUp, tcell.KeyTab, tcell.KeyEnter}, []string{"beta"}},
 	}
@@ -39,18 +40,48 @@ func TestChooser(t *testing.T) {
 	}
 }
 
-func TestEmptyFilterCannotMarkOrSubmit(t *testing.T) {
+func TestTabCompletesHighlightedName(t *testing.T) {
 	s := testScreen(t)
-	s.InjectKey(tcell.KeyRune, 'z', 0)
+	s.InjectKey(tcell.KeyDown, 0, 0)
 	s.InjectKey(tcell.KeyTab, 0, 0)
 	s.InjectKey(tcell.KeyEnter, 0, 0)
-	s.InjectKey(tcell.KeyCtrlU, 0, 0)
-	s.InjectKey(tcell.KeyDown, 0, 0)
-	s.InjectKey(tcell.KeyEnter, 0, 0)
-	c := chooser{options: []string{"alpha", "beta"}, multi: true}
+	s.InjectKey(tcell.KeyEsc, 0, 0)
+	const row = "demo/web  Running  app=web"
+	c := chooser{options: []string{"demo/web-2", row}}
 	got, err := c.run(s)
-	if err != nil || !slices.Equal(got, []string{"beta"}) {
-		t.Fatalf("got %q, %v", got, err)
+	if err != nil || c.query != "demo/web" || !slices.Equal(got, []string{row}) {
+		t.Fatalf("filter %q, got %q, %v", c.query, got, err)
+	}
+}
+
+func TestTabLeavesFilterEditable(t *testing.T) {
+	s := testScreen(t)
+	s.InjectKey(tcell.KeyRune, 'd', 0)
+	s.InjectKey(tcell.KeyRune, 'p', 0)
+	s.InjectKey(tcell.KeyTab, 0, 0)
+	s.InjectKey(tcell.KeyBackspace2, 0, 0)
+	s.InjectKey(tcell.KeyEsc, 0, 0)
+	c := chooser{options: []string{"service", "deployment"}}
+	got, err := c.run(s)
+	if !errors.Is(err, ErrCanceled) || c.query != "deploymen" {
+		t.Fatalf("filter %q, got %q, %v", c.query, got, err)
+	}
+}
+
+func TestEmptyFilterCannotMarkOrSubmit(t *testing.T) {
+	for _, multi := range []bool{false, true} {
+		s := testScreen(t)
+		s.InjectKey(tcell.KeyRune, 'z', 0)
+		s.InjectKey(tcell.KeyTab, 0, 0)
+		s.InjectKey(tcell.KeyEnter, 0, 0)
+		s.InjectKey(tcell.KeyCtrlU, 0, 0)
+		s.InjectKey(tcell.KeyDown, 0, 0)
+		s.InjectKey(tcell.KeyEnter, 0, 0)
+		c := chooser{options: []string{"alpha", "beta"}, multi: multi}
+		got, err := c.run(s)
+		if err != nil || !slices.Equal(got, []string{"beta"}) {
+			t.Fatalf("multi=%t: got %q, %v", multi, got, err)
+		}
 	}
 }
 
