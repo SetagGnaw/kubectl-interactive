@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest a workflow or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What are you trying to do?
+      description: Describe your current workflow and where you get stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: What would the command or interaction look like?
+      description: An example using fictional resources helps others discuss the design.

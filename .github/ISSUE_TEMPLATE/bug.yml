@@ -1,0 +1,37 @@
+name: Bug report
+description: Report unexpected plugin behavior
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Replace cluster names, addresses and credentials with examples.
+        Report security issues through [private reporting](https://github.com/SetagGnaw/kubectl-interactive/security/advisories/new).
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Which plugin?
+      options:
+        - wizard
+        - pick
+        - Both or installation
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the command, choices and a minimal example using fake values.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What did you expect and what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the plugin version, kubectl client version, OS, architecture and terminal.
