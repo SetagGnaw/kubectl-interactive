@@ -18,3 +18,4 @@ lint:
 check: lint race build
 	./bin/kubectl-wizard --help >/dev/null
 	./bin/kubectl-pick --help >/dev/null
+	./scripts/collect-licenses

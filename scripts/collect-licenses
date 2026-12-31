@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Bundle notices from the modules linked into the two Unix binaries.
+set -euo pipefail
+
+mkdir -p bin
+format='{{if and .Module (not .Module.Main)}}'
+format+='{{.Module.Path}}{{"\t"}}{{.Module.Dir}}{{end}}'
+modules=$(go list -deps -f "$format" ./cmd/... | sort -u)
+test -n "$modules"
+goroot=$(go env GOROOT)
+{
+  printf '%s\n\n' 'Go standard library'
+  if [[ -f "$goroot/LICENSE" ]]; then
+    cat "$goroot/LICENSE"
+  else
+    # Homebrew puts the license one directory above libexec.
+    cat "$goroot/../LICENSE"
+  fi
+  while IFS=$'\t' read -r module dir; do
+    if [[ -z "$module" ]]; then
+      continue
+    fi
+    printf '\n\n%s\n\n' "$module"
+    if [[ -f "$dir/LICENSE" ]]; then
+      cat "$dir/LICENSE"
+    elif [[ -f "$dir/LICENSE.txt" ]]; then
+      cat "$dir/LICENSE.txt"
+    else
+      printf 'Missing license for %s\n' "$module" >&2
+      exit 1
+    fi
+    if [[ -f "$dir/NOTICE" ]]; then
+      cat "$dir/NOTICE"
+    fi
+  done <<< "$modules"
+} > bin/THIRD_PARTY_LICENSES

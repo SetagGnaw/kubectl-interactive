@@ -3,6 +3,10 @@ project_name: kubectl-interactive
 env:
   - CGO_ENABLED=0
 
+before:
+  hooks:
+    - ./scripts/collect-licenses
+
 builds:
   - &plugin
     id: wizard
@@ -25,7 +29,11 @@ archives:
     ids: [wizard]
     formats: [tar.gz]
     name_template: "kubectl-wizard_{{ .Os }}_{{ .Arch }}"
-    files: [LICENSE, README.md]
+    files:
+      - LICENSE
+      - README.md
+      - src: bin/THIRD_PARTY_LICENSES
+        dst: THIRD_PARTY_LICENSES
   - <<: *archive
     id: pick
     ids: [pick]
