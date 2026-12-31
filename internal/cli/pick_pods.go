@@ -69,6 +69,7 @@ func (a *App) pickLogs() *cobra.Command {
 	}
 	flags := cmd.Flags()
 	flags.StringVarP(&container, "container", "c", "", "Use this container instead of prompting")
+	cmd.RegisterFlagCompletionFunc("container", a.completeContainers)
 	flags.BoolVarP(&follow, "follow", "f", true, "Follow the log stream")
 	flags.BoolVarP(&previous, "previous", "p", false, "Show logs from the previous container instance")
 	flags.BoolVar(&timestamps, "timestamps", false, "Include timestamps")
@@ -103,6 +104,7 @@ func (a *App) pickExec() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVarP(&container, "container", "c", "", "Use this container instead of prompting")
+	cmd.RegisterFlagCompletionFunc("container", a.completeContainers)
 	cmd.Flags().BoolVarP(&stdin, "stdin", "i", true, "Pass stdin to the container")
 	cmd.Flags().BoolVarP(&tty, "tty", "t", true, "Allocate a terminal")
 	return cmd
@@ -110,14 +112,12 @@ func (a *App) pickExec() *cobra.Command {
 
 func (a *App) pickDebug() *cobra.Command {
 	var image string
+	images := []string{"busybox", "nicolaka/netshoot", "alpine", "ubuntu", "curlimages/curl", "postgres", "bitnami/kubectl"}
 	cmd := a.pickAction("debug", "pods", "Attach an ephemeral debug container to a pod", func(r Resource) error {
 		debugImage := image
 		if debugImage == "" {
 			var err error
-			debugImage, err = a.UI.Choose("Debug image", []string{
-				"busybox", "nicolaka/netshoot", "alpine", "ubuntu",
-				"curlimages/curl", "postgres", "bitnami/kubectl", "Custom image",
-			})
+			debugImage, err = a.UI.Choose("Debug image", append(images, "Custom image"))
 			if err != nil {
 				return err
 			}
@@ -143,5 +143,6 @@ func (a *App) pickDebug() *cobra.Command {
 		return a.Kube.Run(args...)
 	})
 	cmd.Flags().StringVar(&image, "image", "", "Debug image to use instead of prompting")
+	cmd.RegisterFlagCompletionFunc("image", completeChoices(images))
 	return cmd
 }

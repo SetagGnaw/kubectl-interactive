@@ -50,6 +50,20 @@ func (c *chooser) filter(query string) {
 	}
 }
 
+func (c *chooser) complete() {
+	selected := c.matches[c.cursor]
+	// Action descriptions and resource details follow two or more spaces.
+	name, _, _ := strings.Cut(selected.Str, "  ")
+	c.filter(name)
+	// A shorter row with the same prefix can rank above the selected one.
+	for i, match := range c.matches {
+		if match.Index == selected.Index {
+			c.cursor = i
+			break
+		}
+	}
+}
+
 func (c *chooser) run(s tcell.Screen) ([]string, error) {
 	c.filter("")
 	for {
@@ -78,7 +92,10 @@ func (c *chooser) run(s tcell.Screen) ([]string, error) {
 					return []string{c.matches[c.cursor].Str}, nil
 				}
 			case tcell.KeyTab, tcell.KeyBacktab:
-				if c.multi && len(c.matches) > 0 {
+				if len(c.matches) == 0 {
+					continue
+				}
+				if c.multi {
 					idx := c.matches[c.cursor].Index
 					if pos := slices.Index(c.marked, idx); pos < 0 {
 						c.marked = append(c.marked, idx)
@@ -90,6 +107,8 @@ func (c *chooser) run(s tcell.Screen) ([]string, error) {
 					} else {
 						c.cursor = min(len(c.matches)-1, c.cursor+1)
 					}
+				} else if e.Key() == tcell.KeyTab {
+					c.complete()
 				}
 			case tcell.KeyDown, tcell.KeyCtrlN:
 				if c.cursor+1 < len(c.matches) {
@@ -160,6 +179,8 @@ func (c *chooser) draw(s tcell.Screen) {
 	footer := []string{fmt.Sprintf("%d/%d", len(c.matches), len(c.options))}
 	if c.multi {
 		footer = append(footer, fmt.Sprintf("%d marked", len(c.marked)), "Tab mark")
+	} else {
+		footer = append(footer, "Tab complete")
 	}
 	footer = append(footer, "↑↓ move", "Enter select", "Esc cancel")
 	s.PutStrStyled(1, h-1, strings.Join(footer, "  ·  "), tcell.StyleDefault.Dim(true))

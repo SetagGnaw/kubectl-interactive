@@ -41,6 +41,39 @@ Install it with `kubectl krew install neat`.
 To get new releases, run `kubectl krew update` followed by
 `kubectl krew upgrade`. You can also [build from source](CONTRIBUTING.md#local-setup).
 
+## Tab completion
+
+Press **Tab** after `kubectl wizard create ` to choose a resource type, or
+after `kubectl pick logs --` to see flags. With Zsh and `fzf-tab`, press
+**Tab** first, then type a fuzzy query like `dpl` to find `deployment`.
+Press **Enter** to insert the match into the command line.
+
+Enable kubectl completion in your shell if you haven't already. In Zsh,
+run `source <(kubectl completion zsh)` after `compinit`. In Bash, load
+`bash-completion` first and run `source <(kubectl completion bash)`.
+
+**Source builds** include both completion helpers. Run these commands
+from the checkout to try them in the current shell.
+
+```sh
+make build
+export PATH="$PWD/bin:$PATH"
+```
+
+**Krew** links one binary per plugin. If the plugin's `--help` mentions
+Tab completion, add a second link once for each installed plugin.
+Version `v0.1.0` requires the source build above for completion.
+
+```sh
+krew_bin="${KREW_ROOT:-$HOME/.krew}/bin"
+ln -s kubectl-wizard "$krew_bin/kubectl_complete-wizard"
+ln -s kubectl-pick "$krew_bin/kubectl_complete-pick"
+```
+
+Commands, flags and Wizard kinds work offline. Contexts come from your
+kubeconfig. Namespace, resource type and container suggestions can query
+the cluster. If a lookup fails or times out, you can still type the value.
+
 ## Using the menus
 
 Run `kubectl wizard` or `kubectl pick` to choose an action. You can also
@@ -50,6 +83,7 @@ start directly with a command below.
 | --- | --- |
 | Type | Filter the list |
 | ↑ / ↓ | Move through matches |
+| Tab | Fill the filter with the highlighted name in a single-select list |
 | Tab / Shift-Tab | Mark or unmark a row in a multi-select list and move forward or back |
 | Ctrl-U | Clear the filter and keep marked rows |
 | Enter | Accept the marked rows, or the highlighted row if none are marked |

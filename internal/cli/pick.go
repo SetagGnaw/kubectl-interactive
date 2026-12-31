@@ -28,6 +28,7 @@ func NewPick(a *App) *cobra.Command {
 		return a.Kube.Run(resourceArgs("get", r, "-o", format)...)
 	})
 	get.Flags().StringVarP(&format, "output", "o", "yaml", "kubectl get output format")
+	get.RegisterFlagCompletionFunc("output", completeChoices([]string{"yaml", "json", "name", "wide"}))
 
 	root.AddCommand(get, a.pickLogs(), a.pickExec(), a.pickDebug(), a.pickCanI(),
 		a.pickAction("describe", "", "Describe a resource", func(r Resource) error {
@@ -66,6 +67,7 @@ func (a *App) pickAction(name, kind, short string, run func(Resource) error) *co
 	if kind == "" {
 		cmd.Use += " [resource]"
 		cmd.Args = cobra.MaximumNArgs(1)
+		cmd.ValidArgsFunction = a.completeResources
 	}
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		target := kind
@@ -83,9 +85,10 @@ func (a *App) pickAction(name, kind, short string, run func(Resource) error) *co
 
 func (a *App) pickMany(name, short string, run func([]Resource) error) *cobra.Command {
 	return &cobra.Command{
-		Use:   name + " [resource]",
-		Short: short,
-		Args:  cobra.MaximumNArgs(1),
+		Use:               name + " [resource]",
+		Short:             short,
+		Args:              cobra.MaximumNArgs(1),
+		ValidArgsFunction: a.completeResources,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var kind string
 			if len(args) != 0 {
@@ -148,6 +151,7 @@ func (a *App) pickExport() *cobra.Command {
 		return nil
 	})
 	cmd.Flags().StringVarP(&file, "file", "f", "-", "Create a new file, or use - for stdout")
+	cmd.RegisterFlagCompletionFunc("file", completeFiles)
 	cmd.Flags().BoolVar(&neat, "neat", false, "Clean each manifest with the kubectl-neat plugin")
 	return cmd
 }

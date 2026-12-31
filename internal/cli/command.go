@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/kballard/go-shellquote"
@@ -20,7 +21,16 @@ func Main(newCommand func(*App) *cobra.Command, version string) int {
 	a.Kube = kubectl{a}
 	a.UI = &terminal{}
 	cmd := newCommand(a)
-	cmd.PersistentPreRunE = func(_ *cobra.Command, _ []string) error {
+	// kubectl invokes kubectl_complete-<plugin> with just the words after
+	// the plugin name, including the (possibly empty) word at the cursor.
+	if filepath.Base(os.Args[0]) == "kubectl_complete-"+cmd.Name() {
+		cmd.SetArgs(append([]string{cobra.ShellCompRequestCmd}, os.Args[1:]...))
+	}
+	cmd.PersistentPreRunE = func(c *cobra.Command, _ []string) error {
+		if c.Name() == cobra.ShellCompRequestCmd {
+			a.Kube = completionRunner{a}
+			return nil
+		}
 		if !term.IsTerminal(int(os.Stdin.Fd())) {
 			return errors.New("interactive input requires a terminal on stdin")
 		}
@@ -50,7 +60,11 @@ func Main(newCommand func(*App) *cobra.Command, version string) int {
 func (a *App) Bind(root *cobra.Command, all bool) {
 	root.Annotations = map[string]string{cobra.CommandDisplayNameAnnotation: "kubectl " + root.Name()}
 	root.SilenceUsage, root.SilenceErrors = true, true
+	// kubectl owns the shell script. Its plugin helpers only supply candidates.
 	root.CompletionOptions.DisableDefaultCmd = true
+	root.CompletionOptions.SetDefaultShellCompDirective(cobra.ShellCompDirectiveNoFileComp)
+	root.Long = root.Short + ".\n\nFor Tab completion, enable kubectl shell completion and link kubectl-" +
+		root.Name() + "\nas kubectl_complete-" + root.Name() + " on your PATH."
 	root.Version = a.Version
 	root.SetOut(a.Out)
 	root.SetErr(a.ErrOut)
@@ -58,6 +72,9 @@ func (a *App) Bind(root *cobra.Command, all bool) {
 	flags.StringVarP(&a.Namespace, "namespace", "n", "", "Namespace (defaults to the current namespace)")
 	flags.StringVar(&a.Context, "context", "", "Kubeconfig context")
 	flags.StringVar(&a.Kubeconfig, "kubeconfig", "", "Path to the kubeconfig file")
+	root.RegisterFlagCompletionFunc("kubeconfig", completeFiles)
+	root.RegisterFlagCompletionFunc("context", a.completeContexts)
+	root.RegisterFlagCompletionFunc("namespace", a.completeNamespaces)
 	if all {
 		flags.BoolVarP(&a.AllNamespaces, "all-namespaces", "A", false, "Select across namespaces")
 		root.MarkFlagsMutuallyExclusive("namespace", "all-namespaces")

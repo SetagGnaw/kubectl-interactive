@@ -27,8 +27,33 @@ var createKinds = []string{
 	"namespace", "serviceaccount", "quota",
 }
 
+var createSubtypes = map[string][]string{
+	"service": {"clusterip", "nodeport", "loadbalancer"},
+	"secret":  {"generic", "docker-registry", "tls"},
+}
+
 var exposeKinds = []string{
 	"deployment", "pod", "replicaset", "replicationcontroller", "service",
+}
+
+func completeCreate(_ *cobra.Command, args []string, prefix string) ([]string, cobra.ShellCompDirective) {
+	switch len(args) {
+	case 0:
+		kind, _, slash := strings.Cut(prefix, "/")
+		if !slash {
+			return completeValues(createKinds, prefix)
+		}
+		// In the kind/subtype form, the shell replaces the whole word.
+		var choices []string
+		for _, subtype := range createSubtypes[strings.ToLower(kind)] {
+			choices = append(choices, kind+"/"+subtype)
+		}
+		return completeValues(choices, prefix)
+	case 1:
+		return completeValues(createSubtypes[strings.ToLower(args[0])], prefix)
+	default:
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
 }
 
 // NewWizard builds the guided creation, pod and service workflows.
@@ -43,12 +68,12 @@ func NewWizard(a *App) *cobra.Command {
 		Use:   "create [kind [subtype]]",
 		Short: "Create a resource from guided prompts",
 		Long: "Choose a kind or specify one of " + strings.Join(createKinds, ", ") + ".\n" +
-			"Services support clusterip, nodeport and loadbalancer.\n" +
-			"Secrets support generic, docker-registry and tls.",
-		Example:   "  kubectl wizard create deployment --dry-run\n  kubectl wizard create service clusterip -n demo",
-		Args:      cobra.MaximumNArgs(2),
-		ValidArgs: createKinds,
-		RunE:      w.create,
+			"For services, choose one of " + strings.Join(createSubtypes["service"], ", ") + ".\n" +
+			"For secrets, choose one of " + strings.Join(createSubtypes["secret"], ", ") + ".",
+		Example:           "  kubectl wizard create deployment --dry-run\n  kubectl wizard create service clusterip -n demo",
+		Args:              cobra.MaximumNArgs(2),
+		ValidArgsFunction: completeCreate,
+		RunE:              w.create,
 	}
 	run := &cobra.Command{
 		Use:   "run",
@@ -249,15 +274,10 @@ func (w *wizard) create(cmd *cobra.Command, args []string) error {
 		return f.err
 	}
 	order := []string{"create", kind}
-	switch kind {
-	case "service":
-		subtype = f.kind(subtype, "service type", []string{"clusterip", "nodeport", "loadbalancer"})
-	case "secret":
-		subtype = f.kind(subtype, "secret type", []string{"generic", "docker-registry", "tls"})
-	default:
-		if subtype != "" {
-			return fmt.Errorf("%s does not take a subtype", kind)
-		}
+	if choices, ok := createSubtypes[kind]; ok {
+		subtype = f.kind(subtype, kind+" type", choices)
+	} else if subtype != "" {
+		return fmt.Errorf("%s does not take a subtype", kind)
 	}
 	if subtype != "" {
 		order = append(order, subtype)
