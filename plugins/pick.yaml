@@ -1,0 +1,41 @@
+apiVersion: krew.googlecontainertools.github.com/v1alpha2
+kind: Plugin
+metadata:
+  name: pick
+spec:
+  version: v0.1.0
+  homepage: https://github.com/SetagGnaw/kubectl-interactive
+  shortDescription: Select resources and run kubectl actions
+  description: |
+    Filter resources by name, namespace or label. Inspect logs, open shells and export multiple manifests.
+  caveats: |
+    Requires an interactive terminal. Install kubectl-neat for the optional export --neat flag.
+  platforms:
+    - selector:
+        matchLabels:
+          os: darwin
+          arch: amd64
+      uri: https://github.com/SetagGnaw/kubectl-interactive/releases/download/v0.1.0/kubectl-pick_darwin_amd64.tar.gz
+      sha256: c4ac542ed7063fe463231f795eb2de208c2f4fa419d2c19f351440ab9e61b209
+      bin: kubectl-pick
+    - selector:
+        matchLabels:
+          os: darwin
+          arch: arm64
+      uri: https://github.com/SetagGnaw/kubectl-interactive/releases/download/v0.1.0/kubectl-pick_darwin_arm64.tar.gz
+      sha256: 8896e4245b1a613ea471bb0546cc6a837c5e78108b5b14506919918c017e3827
+      bin: kubectl-pick
+    - selector:
+        matchLabels:
+          os: linux
+          arch: amd64
+      uri: https://github.com/SetagGnaw/kubectl-interactive/releases/download/v0.1.0/kubectl-pick_linux_amd64.tar.gz
+      sha256: a78431709f7315d51c6c36c3f6c354ea5ecb45d5f833c89e0db6d1c8656d24fe
+      bin: kubectl-pick
+    - selector:
+        matchLabels:
+          os: linux
+          arch: arm64
+      uri: https://github.com/SetagGnaw/kubectl-interactive/releases/download/v0.1.0/kubectl-pick_linux_arm64.tar.gz
+      sha256: 1e2851806cea55269893297ad92514b0a9d6d290bdc45da5bf1b9c0091cc87ad
+      bin: kubectl-pick

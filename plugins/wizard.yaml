@@ -1,0 +1,41 @@
+apiVersion: krew.googlecontainertools.github.com/v1alpha2
+kind: Plugin
+metadata:
+  name: wizard
+spec:
+  version: v0.1.0
+  homepage: https://github.com/SetagGnaw/kubectl-interactive
+  shortDescription: Create resources with guided prompts
+  description: |
+    Build and review kubectl create, run and expose commands. Use --dry-run to print YAML.
+  caveats: |
+    Requires an interactive terminal. Docker is optional for local image suggestions.
+  platforms:
+    - selector:
+        matchLabels:
+          os: darwin
+          arch: amd64
+      uri: https://github.com/SetagGnaw/kubectl-interactive/releases/download/v0.1.0/kubectl-wizard_darwin_amd64.tar.gz
+      sha256: 45dfad292a4b2cee5900b5632085f084dee0bcfbda8846e46835fe3da29da68d
+      bin: kubectl-wizard
+    - selector:
+        matchLabels:
+          os: darwin
+          arch: arm64
+      uri: https://github.com/SetagGnaw/kubectl-interactive/releases/download/v0.1.0/kubectl-wizard_darwin_arm64.tar.gz
+      sha256: 8421bb0108a9debc85dd8801f349fde7c30914c58b06f405964fd2c1338ca77b
+      bin: kubectl-wizard
+    - selector:
+        matchLabels:
+          os: linux
+          arch: amd64
+      uri: https://github.com/SetagGnaw/kubectl-interactive/releases/download/v0.1.0/kubectl-wizard_linux_amd64.tar.gz
+      sha256: 33a49bbaf4da8ae2c7ee3ebe8608f5a4c65d45990b914de02a49950856a948c2
+      bin: kubectl-wizard
+    - selector:
+        matchLabels:
+          os: linux
+          arch: arm64
+      uri: https://github.com/SetagGnaw/kubectl-interactive/releases/download/v0.1.0/kubectl-wizard_linux_arm64.tar.gz
+      sha256: c21dd9f06e6f43586075adc456d7102ee55c749c8fd9977b30be87f69588f1e7
+      bin: kubectl-wizard
