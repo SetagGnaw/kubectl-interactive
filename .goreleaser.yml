@@ -1,0 +1,39 @@
+version: 2
+project_name: kubectl-interactive
+env:
+  - CGO_ENABLED=0
+
+builds:
+  - &plugin
+    id: wizard
+    main: ./cmd/kubectl-wizard
+    binary: kubectl-wizard
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version={{ .Tag }}
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+  - <<: *plugin
+    id: pick
+    main: ./cmd/kubectl-pick
+    binary: kubectl-pick
+
+archives:
+  - &archive
+    id: wizard
+    ids: [wizard]
+    formats: [tar.gz]
+    name_template: "kubectl-wizard_{{ .Os }}_{{ .Arch }}"
+    files: [LICENSE, README.md]
+  - <<: *archive
+    id: pick
+    ids: [pick]
+    name_template: "kubectl-pick_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+changelog:
+  disable: true
+release:
+  disable: true

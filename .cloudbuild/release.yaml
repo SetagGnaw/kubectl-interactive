@@ -1,0 +1,36 @@
+# Submit with --no-source. Only fetch the reviewed public tag and verify
+# its commit. The builder needs no repository credentials or signing keys.
+timeout: 1200s
+options:
+  logging: CLOUD_LOGGING_ONLY
+steps:
+  - id: package
+    name: goreleaser/goreleaser:v2.20.7@sha256:c489b310547c51db587a9dee3650d5129b5a63ba10c11d61b96ec30e7d1b96e6
+    env:
+      - 'TAG=${_TAG}'
+      - 'COMMIT=${_COMMIT}'
+    script: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+      [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+      [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+      git init --quiet
+      git remote add origin https://github.com/SetagGnaw/kubectl-interactive.git
+      git fetch --quiet --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
+      git checkout --quiet --detach "$TAG"
+      test "$(git rev-parse HEAD)" = "$COMMIT"
+      go mod verify
+      go test ./...
+      go vet ./...
+      goreleaser release --skip=publish --parallelism=2
+      go run ./internal/krew -tag "$TAG"
+      cd dist
+      sha256sum -c checksums.txt
+artifacts:
+  objects:
+    location: 'gs://${_BUCKET}/$BUILD_ID/'
+    paths:
+      - dist/*.tar.gz
+      - dist/checksums.txt
+      - dist/pick.yaml
+      - dist/wizard.yaml
