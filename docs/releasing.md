@@ -14,9 +14,10 @@ Authenticate both CLIs as a maintainer.
 
 Set `PROJECT`, `REGION`, `BUCKET` and `BUILDER` in the shell. Use a private
 bucket name without a URI prefix. Set `BUILDER` to the service account email.
-The builder needs Logs Writer in the project and Storage Object Creator on
-that bucket. Use a short retention period for staging files. No GitHub token
-is sent to the builder.
+Grant Logs Writer to the builder in the project. On the dedicated staging
+bucket, grant Storage Object Creator and Storage Object Viewer. Cloud Build
+lists the bucket before uploading. Set a short lifecycle for temporary
+artifacts. The builder never receives a GitHub token.
 
 ```sh
 make check
@@ -68,6 +69,18 @@ git add plugins/wizard.yaml plugins/pick.yaml
 git diff --cached
 ```
 
-Review the generated [manifests](../internal/krew/main.go), then commit
-and push the index update. Follow the [README](../README.md#install-with-krew)
-in a fresh Krew root to check both downloads and version strings.
+Before pushing the index update, run Krew's validator against the public
+downloads. It installs the archives in temporary directories and checks
+that every supported platform includes a license.
+
+```sh
+go run sigs.k8s.io/krew/cmd/validate-krew-manifest@v0.5.0 \
+  -manifest plugins/wizard.yaml
+go run sigs.k8s.io/krew/cmd/validate-krew-manifest@v0.5.0 \
+  -manifest plugins/pick.yaml
+```
+
+Review the [manifest generator](../internal/krew/main.go) and the staged
+changes. Commit and push the index update. Follow the
+[README](../README.md#install-with-krew) in a fresh Krew root to check
+both downloads and version strings.
